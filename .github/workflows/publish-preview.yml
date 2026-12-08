@@ -1,0 +1,27 @@
+name: Publish signed preview update
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore signed test assets
+        run: |
+          echo 'UEsDBBQAAAAIAFgUiF1VgMUIFgAAABYAAAAMAAAAdmVyc2lvbi5qc29uq1YqSy0qzszPU7JSMtAz0gNipVouAFBLAQIUAxQAAAAIAFgUiF1VgMUIFgAAABYAAAAMAAAAAAAAAAAAAACAAQAAAAB2ZXJzaW9uLmpzb25QSwUGAAAAAAEAAQA6AAAAQAAAAAAA' | base64 -d > globus-update.zip
+          echo 'eyJwYXlsb2FkIjp7ImFzc2V0IjoiZ2xvYnVzLXVwZGF0ZS56aXAiLCJjaGFubmVsIjoicHJldmlldyIsInByb2R1Y3QiOiJHTE9CVVMtUFJPIiwic2hhMjU2IjoiNDBiYTYyZTM0MzVjZWUwNjhjN2MzMTIyNmEyZTM4NjU0MTI1NTdjYjA3NWJmZTc0MDhlOWU0NWZmMTg0NGIwOSIsInNpemUiOjE0NCwidmVyc2lvbiI6IjAuMi4wLjIifSwic2lnbmF0dXJlIjoiNXBmeXE2R2swZEpXbjR2YXNYemhUVXcyQ2JQZzFMdFkzSi9zSmsvNWhEUG5ub1pKdVZDQ3R3MTNhd1diL3BBWTIwWUc1U3RYbDF5aXp0U1QvKzFqQ1E9PSJ9' | base64 -d > manifest.json
+          echo '40ba62e3435cee068c7c31226a2e3865412557cb075bfe7408e9e45ff1844b09  globus-update.zip' | sha256sum -c
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v0.2.0.2 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite signed assets."
+            exit 0
+          fi
+          gh release create v0.2.0.2 manifest.json globus-update.zip --target "${GITHUB_SHA}" --title "GLOBUS PRO 0.2 Preview — updater test" --notes "Test update: version number only. No store data or private source code." --latest
